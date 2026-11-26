@@ -24,6 +24,7 @@ Claude Code, OpenAI Codex CLI, Oh My Pi(OMP), Google Antigravity CLI, OpenCode�
 
 - [빠른 시작](#빠른-시작)
 - [Grafana Tempo 연결](#grafana-tempo-연결)
+- [Windows Codex 데스크톱 MXC](#windows-codex-데스크톱-mxc)
 - [실측 결과](#실측-결과)
 - [지원 에이전트](#지원-에이전트)
 - [에이전트로 설치](#에이전트로-설치)
@@ -135,6 +136,19 @@ sh scripts/setup.sh --agents claude,codex --collector /path/to/otelcol --tempo h
 대시보드 상단의 **Repository**, **Branch**, **Commit SHA**, **PR number**에 실제 값을 입력하고 Enter를 누르면 트레이스를 좁힐 수 있습니다. 입력란을 비우면 해당 조건이 해제됩니다. [GitHub 필터 사용법](docs/setup-agent-observability.md#github-repository-commit-and-pull-request)
 
 Grafana 계정으로 로그인하세요. 로컬에서 로그인 없이 읽기 전용으로 보려면 Grafana를 시작할 때 `start-grafana.mjs`에 `--anonymous-viewer`를 추가합니다.
+
+## Windows Codex 데스크톱 MXC
+
+MXC를 지원하는 Windows 11에서 `$env:USERPROFILE\.codex\config.toml`을 엽니다. 기존 `[windows]` 섹션이 있으면 그 안의 값을 바꿉니다. [OpenAI Windows 샌드박스 가이드](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+
+```toml
+[windows]
+sandbox = "mxc"
+```
+
+Codex 데스크톱에서 Git 체크아웃 폴더를 프로젝트로 열고 권한 메뉴의 **승인 요청(Ask for approval)**으로 로컬 채팅을 시작합니다. Codex 훅을 설치하고 두 수집 경로를 설정한 뒤, `probe.txt`에 고유 문자열을 넣습니다. 기본 PowerShell 도구에서 `Get-Content -Raw -LiteralPath ./probe.txt`를 실행하고 파일 내용을 반환하도록 요청합니다.
+
+**2026년 11월 26일** Windows x64 프로젝트 세션에서 ✅ 전체 액세스를 끄고 MXC를 적용해 임시 MCP 없이 파일을 읽었습니다. Langfuse와 Grafana Tempo에서 프롬프트, 도구 인자·결과, 최종 응답, 호출별 입출력 토큰, 도구 호출 순서, 저장소·브랜치·커밋·PR을 확인했습니다. [상세 실측 기록](docs/agent-observability-status.ko.md#windows-codex-데스크톱-mxc-실측)
 
 ## 실측 결과
 

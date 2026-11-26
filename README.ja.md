@@ -85,6 +85,19 @@ node ts/src/cli.ts audit-langfuse claude --limit 10
 
 Codex 側の設定にキーがある場合は `claude` を `codex` に置き換えてください。認証情報を含む `.env` はローカルで管理してください。[詳細なセットアップとエージェント向けガイド](docs/setup-agent-observability.md) · [ライセンス](LICENSE)
 
+### Windows 版 Codex Desktop の MXC 設定
+
+MXC 対応の Windows 11 で `$env:USERPROFILE\.codex\config.toml` を開きます。既存の `[windows]` セクションがある場合は、その値を更新します。 [OpenAI の Windows サンドボックスガイド](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+
+```toml
+[windows]
+sandbox = "mxc"
+```
+
+Codex Desktop で Git の作業フォルダーをプロジェクトとして開き、権限メニューで **Ask for approval（承認を求める）** を選んでローカルチャットを開始します。Codex フックをインストールして両方の送信先を設定し、固有の文字列を入れた `probe.txt` を作成します。組み込みの PowerShell ツールで `Get-Content -Raw -LiteralPath ./probe.txt` を実行し、内容を返すよう依頼します。
+
+**2026年11月26日**、Windows x64 のプロジェクトセッションで ✅ フルアクセスを無効にして MXC を適用し、一時的な MCP サーバーを使わずにファイルを読み取りました。Langfuse と Grafana Tempo の両方で、プロンプト、ツールの引数と結果、最終応答、呼び出しごとの入出力トークン、ツール呼び出しの順序、リポジトリ・ブランチ・コミット・PR を確認しました。 [実測の詳細（韓国語）](docs/agent-observability-status.ko.md#windows-codex-데스크톱-mxc-실측)
+
 ## 実測結果
 
 **2026年11月19日**の結果です。✅は、実際にファイルを読み取らせ、プロンプト、ツールの引数と結果、最終応答、モデル呼び出しごとのトークン数、モデル → ツール → モデルの順序を Langfuse と Grafana Tempo の両方で確認できたことを示します。

@@ -1,6 +1,6 @@
 # 코딩 에이전트 로깅 현황
 
-기준일은 2026년 11월 19일(KST)입니다. Windows 노트북에서 8개 에이전트·SDK의 트레이스 수집을 실측했습니다. macOS와 Debian ARM64에서는 같은 Collector에 연결해 6개를 재검증했습니다. 아래에서 **실측**은 실제 모델이 테스트 파일을 도구로 읽은 뒤, 새 트레이스를 Langfuse와 Grafana의 Tempo 데이터소스에서 각각 조회한 경우를 의미합니다.
+플랫폼별 최초 실측일은 2026년 11월 19일(KST)입니다. Windows Codex 데스크톱 MXC는 11월 26일에 추가 검증했습니다. Windows 노트북에서 8개 에이전트·SDK의 트레이스 수집을 실측했습니다. macOS와 Debian ARM64에서는 같은 Collector에 연결해 6개를 재검증했습니다. 아래에서 **실측**은 실제 모델이 테스트 파일을 도구로 읽은 뒤, 새 트레이스를 Langfuse와 Grafana의 Tempo 데이터소스에서 각각 조회한 경우를 의미합니다.
 
 ## 어디에 기록되는가
 
@@ -48,6 +48,23 @@
 Windows에서 평소 로그인과 훅 설정을 그대로 두고 `agy` 1.5.12를 실행했습니다. `gemini-4-neon-xhigh`의 첫 호출은 입력 9,893 / 출력 230 토큰, `read_file` 이후의 호출은 입력 10,230 / 출력 153 토큰이었습니다. 후속 입력 중 7,836 토큰은 캐시 읽기로 기록됐습니다. 두 백엔드에서 같은 토큰과 입출력 및 `모델 → read_file → 모델` 순서를 확인했습니다. [Grafana의 노트북 검증 트레이스](http://127.0.0.1:13000/d/coding-agent-traces/coding-agent-traces?var-traceId=b96bde17e48f33ea8c1508ad3d52a7af)
 
 GitHub 연동은 [PR #1](https://github.com/BAEM1N/langfuse-coding-agents/pull/1)의 병합 커밋 체크아웃에서 Antigravity, OpenCode, Goose로 실측했습니다. 저장소, 커밋, PR 정보를 Langfuse와 Grafana 양쪽에서 확인했습니다. 노트북의 트레이스는 x64이며, 앞서 기록된 ARM64는 Apple Silicon Mac과 해당 Mac의 Debian VM 환경입니다.
+
+## Windows Codex 데스크톱 MXC 실측
+
+**2026년 11월 26일 22:13 KST**, Windows 11 x64의 Codex 데스크톱에 포함된 앱 서버로 Git 프로젝트 세션을 실행하고 데스크톱 앱에서 해당 채팅을 열었습니다. 사용자 설정은 `[windows]`의 `sandbox = "mxc"`였고, 세션에는 `:workspace` 권한을 지정했습니다. 롤아웃의 `workspace-write`와 Windows 샌드박스 로그의 `Windows sandbox selection: mxc`를 확인했습니다. [MXC 설정 및 파일 읽기 절차](../README.ko.md#windows-codex-데스크톱-mxc)
+
+| 확인 항목 | 결과 |
+| --- | --- |
+| MXC에서 파일 읽기 | ✅ 전체 액세스 없이 기본 PowerShell 도구로 테스트 파일을 읽었습니다. 임시 MCP 없이 종료 코드 0과 파일 내용을 확인했습니다. |
+| 양쪽 입출력 | ✅ Langfuse와 Grafana에서 프롬프트, PowerShell 인자와 파일 내용, 최종 응답을 확인했습니다. |
+| 양쪽 토큰 | ✅ 도구 실행 전 입력 26,058 / 출력 58, 실행 후 입력 26,420 / 출력 15였습니다. Langfuse에서 후속 입력은 일반 입력 436과 캐시 읽기 25,984로 나뉩니다. |
+| 양쪽 호출 순서 | ✅ 같은 도구 호출 ID로 연결된 `모델 요청 → PowerShell 파일 읽기 → 모델 최종 응답` 순서를 두 백엔드의 타임스탬프로 대조했습니다. |
+| 양쪽 Git 메타데이터 | ✅ `BAEM1N/langfuse-coding-agents` · `feat/ts-hooks` · `9d138b269634089460a9a06aa3558b81f70a5ff4` · PR #1을 확인했습니다. |
+| Grafana 동시 필터 | ✅ 실행 시간을 포함한 범위에서 저장소·브랜치·커밋·PR 필터 네 개를 함께 적용해 같은 트레이스를 조회했습니다. |
+
+두 백엔드에서 조회한 트레이스 ID는 `f6675fa00f91487f55cc14e9866dc96c`입니다. [로컬 Grafana에서 검증 시간대로 열기](http://127.0.0.1:13000/d/coding-agent-traces/coding-agent-traces?var-traceId=f6675fa00f91487f55cc14e9866dc96c&from=1795698750000&to=1795698900000) · [GitHub PR #1](https://github.com/BAEM1N/langfuse-coding-agents/pull/1)
+
+앞선 프로젝트 없는 채팅은 전체 액세스 상태였으며, 두 백엔드에서 Git 메타데이터가 비어 있었습니다. PowerShell 명령의 작업 폴더만 바꾸면 채팅의 Git 컨텍스트는 바뀌지 않습니다.
 
 ## 남은 범위
 

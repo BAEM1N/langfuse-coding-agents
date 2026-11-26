@@ -26,6 +26,7 @@ the model requests around it. Export to [Langfuse](https://langfuse.com), an
 
 - [Quick start](#quick-start)
 - [Add Grafana Tempo](#add-grafana-tempo)
+- [Windows Codex Desktop with MXC](#windows-codex-desktop-with-mxc)
 - [Live test results](#live-test-results)
 - [Supported AI coding agents](#supported-ai-coding-agents)
 - [Standalone Python integrations](#standalone-python-integrations)
@@ -136,6 +137,19 @@ By default the hooks keep sending to Langfuse themselves and use the Collector's
 Open the local [Coding agent traces dashboard](http://127.0.0.1:13000/d/coding-agent-traces/coding-agent-traces), select a trace ID, and expand its model or tool spans. `coding_agent.input`, `coding_agent.output`, and `gen_ai.usage.*` expose the payload and token fields in the shared OTLP exporter. If the agents run on another machine or inside a container, use a Collector URL reachable from that environment. If the existing Collector already forwards to both destinations, follow the [shared Collector setup](docs/setup-agent-observability.md#use-an-existing-collector).
 
 Sign in with your Grafana account. For a local read-only session without sign-in, pass `--anonymous-viewer` to `start-grafana.mjs` when starting Grafana.
+
+## Windows Codex Desktop with MXC
+
+On a compatible Windows 11 PC, set the following in `$env:USERPROFILE\.codex\config.toml`. Update the existing `[windows]` section if present. [OpenAI Windows sandbox guide](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+
+```toml
+[windows]
+sandbox = "mxc"
+```
+
+Open the Git checkout as a project in Codex Desktop. Start a local chat with **Ask for approval** in the permissions menu so the workspace sandbox is active. With the Codex hook installed and both destinations configured, create `probe.txt` with a unique marker. Ask Codex to run `Get-Content -Raw -LiteralPath ./probe.txt` using its built-in PowerShell tool and return the contents.
+
+On **November 26, 2026**, a Windows x64 project session ✅ read a file with MXC and workspace permissions, without a temporary MCP server. Langfuse and Grafana Tempo both showed the prompt, tool arguments and result, final response, per-call input and output tokens, tool call order, repository, branch, commit, and PR. [Run details](docs/agent-observability-status.ko.md#windows-codex-데스크톱-mxc-실측)
 
 ## Live test results
 

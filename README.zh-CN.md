@@ -85,6 +85,19 @@ node ts/src/cli.ts audit-langfuse claude --limit 10
 
 如果项目密钥保存在 Codex 配置中，请将 `claude` 替换为 `codex`。请在本地妥善保管包含密钥的 `.env`。[详细配置与代理安装指南](docs/setup-agent-observability.md) · [许可证](LICENSE)
 
+### Windows 版 Codex Desktop 的 MXC 配置
+
+在支持 MXC 的 Windows 11 上打开 `$env:USERPROFILE\.codex\config.toml`。如果已有 `[windows]` 段，请更新其中的设置。 [OpenAI Windows 沙箱指南](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+
+```toml
+[windows]
+sandbox = "mxc"
+```
+
+在 Codex Desktop 中将 Git 工作目录作为项目打开，在权限菜单选择 **Ask for approval（请求批准）**，然后启动本地会话。安装 Codex 钩子并配置两个接收端后，创建包含唯一标记的 `probe.txt`。请 Codex 使用内置 PowerShell 工具运行 `Get-Content -Raw -LiteralPath ./probe.txt` 并返回文件内容。
+
+**2026 年 11 月 26 日**，在 Windows x64 项目会话中 ✅ 关闭完全访问权限并启用 MXC，未借助临时 MCP 服务器即可读取文件。Langfuse 和 Grafana Tempo 均记录了提示词、工具参数和结果、最终响应、每次调用的输入输出令牌数、工具调用顺序、仓库、分支、提交和 PR。 [实测详情（韩语）](docs/agent-observability-status.ko.md#windows-codex-데스크톱-mxc-실측)
+
 ## 实测结果
 
 截至 **2026 年 11 月 19 日**，✅ 表示通过实际文件读取，在 Langfuse 和 Grafana Tempo 中都验证了提示词、工具参数和结果、最终响应、每次模型调用的令牌数，以及模型 → 工具 → 模型的调用顺序。
