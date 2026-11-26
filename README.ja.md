@@ -87,7 +87,13 @@ Codex 側の設定にキーがある場合は `claude` を `codex` に置き換�
 
 ### Windows 版 Codex Desktop の MXC 設定
 
-MXC 対応の Windows 11 で `$env:USERPROFILE\.codex\config.toml` を開きます。既存の `[windows]` セクションがある場合は、その値を更新します。 [OpenAI の Windows サンドボックスガイド](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+MXC 対応の Windows 11 では、共通インストーラーに `--codex-mxc` を指定すると、ワークスペースのサンドボックスを検査し、成功時に MXC 設定を保存します。
+
+```powershell
+./scripts/setup.ps1 --agents codex --codex-mxc
+```
+
+手動で設定する場合は、`$env:USERPROFILE\.codex\config.toml` を開きます。既存の `[windows]` セクションがある場合は、その値を更新します。 [OpenAI の Windows サンドボックスガイド](https://learn.chatgpt.com/docs/windows/windows-sandbox)
 
 ```toml
 [windows]

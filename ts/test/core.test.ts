@@ -135,3 +135,11 @@ test('mergeHooks replaces python and ts entries, keeps others, is idempotent', (
   assert.deepEqual(mergeHooks(once, ['Stop', 'Notification'], ts), once);
   assert.deepEqual(mergeHooks(once, [], ts), { Stop: [other], PostToolUse: [other] });
 });
+
+test('mergeHooks replaces the same hook installed at a custom path', () => {
+  const custom = { hooks: [{ type: 'command', command: 'node /custom/hooks/src/cli.ts hook codex' }] };
+  const other = { hooks: [{ type: 'command', command: 'echo other' }] };
+  const current = { Stop: [custom, other, custom] };
+  assert.deepEqual(mergeHooks(current, ['Stop'], custom), { Stop: [other, custom] });
+  assert.deepEqual(mergeHooks(current, [], custom), { Stop: [other] });
+});

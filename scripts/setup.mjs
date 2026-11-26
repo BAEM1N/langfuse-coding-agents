@@ -8,12 +8,14 @@ import { agentHome, defaultUserId, loadConfig, sharedConfigDir } from '../ts/src
 import { isLangfuseCloud, resolveDestinations } from '../ts/src/core/destinations.ts';
 import { applyPlan, deployPackage, installRoot, planAntigravityInstall, planCopilotInstall, planInstall } from '../ts/src/install.ts';
 
+import { probeCodexMxc, saveCodexMxc } from './codex-mxc.mjs';
+
 const repo = dirname(dirname(fileURLToPath(import.meta.url)));
 const options = parseArgs({ options: {
   name: { type: 'string' }, device: { type: 'string' }, environment: { type: 'string' },
   agents: { type: 'string', default: 'claude,codex,omp,antigravity,copilot,opencode' },
   collector: { type: 'string' }, tempo: { type: 'string' }, python: { type: 'string' },
-  'capture-content': { type: 'boolean' }, help: { type: 'boolean' },
+  'capture-content': { type: 'boolean' }, 'codex-mxc': { type: 'boolean' }, help: { type: 'boolean' },
   'langfuse-transport': { type: 'string' }, 'collector-route': { type: 'string' },
 } }).values;
 
@@ -22,6 +24,7 @@ if (options.help) {
   console.log('       [--langfuse-transport auto|otlp|legacy]');
   console.log('       [--collector OTELCOL_BINARY] [--collector-route tempo|both] [--tempo OTLP_HTTP_TRACE_URL]');
   console.log('       [--capture-content] [--python PYTHON]');
+  console.log('       [--codex-mxc] (Windows, with the codex agent)');
   console.log('Agents: claude,codex,omp,antigravity,copilot,opencode,deepagents');
   console.log('--langfuse-transport  auto (default when unset): OTLP, the route Langfuse supports, with legacy ingestion only for a');
   console.log('                      server that has no OTLP endpoint. otlp: OTLP only. legacy: deprecated ingestion API only.');
@@ -40,6 +43,16 @@ if (options['collector-route'] && !options.collector) throw Error('--collector-r
 const agents = options.agents.split(',').map(agent => agent.trim()).filter(Boolean);
 const supported = new Set(['claude', 'codex', 'omp', 'antigravity', 'copilot', 'opencode', 'deepagents']);
 if (agents.some(agent => !supported.has(agent))) throw Error('Unknown agent in --agents list');
+
+let mxcExecutable;
+if (options['codex-mxc']) {
+  if (process.platform !== 'win32' || !agents.includes('codex')) {
+    throw Error('--codex-mxc requires Windows and codex in --agents');
+  }
+  mkdirSync(agentHome('codex'), { recursive: true });
+  mxcExecutable = probeCodexMxc();
+  console.log('Codex MXC workspace sandbox probe passed.');
+}
 
 const usablePython = (cmd, check) => spawnSync(cmd, ['-c', check], { stdio: 'ignore' }).status === 0;
 const versionCheck = 'import sys; raise SystemExit(sys.version_info < (3, 10))';
@@ -174,6 +187,11 @@ for (const agent of new Set(agents)) {
     execFileSync(deepAgentsPython, ['-m', 'pip', 'install', join(repo, 'tools', 'deepagents')], { stdio: 'inherit' });
     console.log('deepagents: attach DeepAgentsObserver to SDK invocations');
   }
+}
+if (mxcExecutable) {
+  const file = resolve(agentHome('codex'), 'config.toml');
+  await saveCodexMxc(mxcExecutable, file);
+  console.log(`Codex MXC configured in ${file}. Open a project chat with workspace permissions to use it.`);
 }
 if (agents.includes('codex')) console.log('Review newly registered hooks with Codex /hooks.');
 console.log(`Trace user: ${name}`);

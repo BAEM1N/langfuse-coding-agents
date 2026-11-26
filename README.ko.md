@@ -139,7 +139,13 @@ Grafana 계정으로 로그인하세요. 로컬에서 로그인 없이 읽기 �
 
 ## Windows Codex 데스크톱 MXC
 
-MXC를 지원하는 Windows 11에서 `$env:USERPROFILE\.codex\config.toml`을 엽니다. 기존 `[windows]` 섹션이 있으면 그 안의 값을 바꿉니다. [OpenAI Windows 샌드박스 가이드](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+MXC를 지원하는 Windows 11에서 공통 설치 스크립트에 `--codex-mxc`를 넘기면 작업공간 샌드박스를 검사하고 통과한 경우 MXC를 저장합니다.
+
+```powershell
+./scripts/setup.ps1 --agents codex --codex-mxc
+```
+
+수동으로 설정하려면 `$env:USERPROFILE\.codex\config.toml`을 엽니다. 기존 `[windows]` 섹션이 있으면 그 안의 값을 바꿉니다. [OpenAI Windows 샌드박스 가이드](https://learn.chatgpt.com/docs/windows/windows-sandbox)
 
 ```toml
 [windows]

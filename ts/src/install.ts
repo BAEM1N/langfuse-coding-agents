@@ -45,8 +45,9 @@ function backup(path: string): void {
 /** Remove our entries from every event; add fresh ones for `events`. Returns the new hooks object. */
 export function mergeHooks(hooks: Record<string, unknown[]>, events: string[], entry: unknown): Record<string, unknown[]> {
   const out: Record<string, unknown[]> = {};
+  const serializedEntry = JSON.stringify(entry);
   for (const [ev, list] of Object.entries(hooks ?? {})) {
-    const kept = (Array.isArray(list) ? list : []).filter((e) => !isOurs(e));
+    const kept = (Array.isArray(list) ? list : []).filter((e) => !isOurs(e) && JSON.stringify(e) !== serializedEntry);
     if (kept.length) out[ev] = kept;
   }
   for (const ev of events) out[ev] = [...(out[ev] ?? []), entry];

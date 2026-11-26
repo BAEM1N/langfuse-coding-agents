@@ -66,6 +66,19 @@ GitHub 연동은 [PR #1](https://github.com/BAEM1N/langfuse-coding-agents/pull/1
 
 앞선 프로젝트 없는 채팅은 전체 액세스 상태였으며, 두 백엔드에서 Git 메타데이터가 비어 있었습니다. PowerShell 명령의 작업 폴더만 바꾸면 채팅의 Git 컨텍스트는 바뀌지 않습니다.
 
+### 새 Codex 프로필에서 공통 Windows 설치 검증
+
+**2026년 11월 26일 23:04 KST**, 같은 Windows 11 x64 PC에서 기존 설정이 없는 `CODEX_HOME`과 별도의 훅·공유 설정 경로를 사용해 `./scripts/setup.ps1 --agents codex --codex-mxc` 경로를 검증했습니다. 데스크톱에 포함된 앱 서버와 기존 Langfuse 프로젝트 및 Grafana Tempo를 사용했습니다. 별도 Windows OS와 데스크톱 UI에서의 첫 설치는 미실측입니다.
+
+| 확인 항목 | 결과 |
+| --- | --- |
+| 설치와 재설치 | ✅ MXC 검사가 통과한 뒤 `windows.sandbox = "mxc"`와 Codex 훅이 설치됐습니다. 기존 TOML 옵션과 주석이 보존됐고 재실행 시 훅이 중복되지 않았습니다. |
+| MXC 파일 읽기 | ✅ 데스크톱 앱 서버의 `:workspace` 세션에서 전체 액세스와 임시 MCP 없이 PowerShell 파일 읽기가 성공했습니다. 롤아웃은 `workspace-write`, Windows 로그는 `mxc` 선택을 기록했습니다. |
+| 양쪽 트레이스 | ✅ 프롬프트·도구 인자와 결과·최종 응답, 모델 호출별 입출력 토큰, `모델 → PowerShell → 모델` 순서를 Langfuse와 Grafana에서 대조했습니다. |
+| 양쪽 Git 정보와 Grafana 필터 | ✅ `BAEM1N/langfuse-coding-agents`, `feat/ts-hooks`, 커밋 `9d138b2`, PR #1이 일치했고, Grafana에서 네 필터를 함께 적용해 조회했습니다. |
+
+검증 트레이스 ID는 `3ff6cf7bd557df69f07aeb11314c115a`입니다. 첫 모델 호출은 입력 21,243 / 출력 69 토큰, 도구 실행 후에는 입력 21,569 / 출력 17 토큰이었습니다. 후속 입력 중 21,120 토큰은 캐시 읽기였습니다.
+
 ## 남은 범위
 
 - **다른 관측 솔루션** — Jaeger, Honeycomb, Datadog은 OTLP 연결 경로를 [문서화](../ts/README.md#opentelemetry-traces)했습니다. 실측한 백엔드는 Langfuse와 Grafana Tempo입니다.

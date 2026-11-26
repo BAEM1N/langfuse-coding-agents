@@ -44,6 +44,27 @@ For a headless Antigravity CLI run using the Gemini API, set
 export `GEMINI_API_KEY` in the shell that launches `agy`.
 [Antigravity CLI authentication](https://antigravity.google/docs/install?tab=cli#using-a-gemini-api-key)
 
+### Codex Desktop MXC on Windows
+
+```powershell
+./scripts/setup.ps1 --agents codex --codex-mxc
+```
+
+This opt-in switch uses the installed Codex Desktop executable when available.
+It runs a workspace sandbox probe using Windows MXC and the managed Codex
+config. If the probe fails, installation stops before writing Codex settings.
+After a successful probe the installer uses Codex to set `windows.sandbox` to
+`"mxc"` in the user config, preserving other settings. It uses `CODEX_HOME` when
+set and otherwise writes to `~/.codex/config.toml`.
+
+To trace an actual file read, review the newly installed hook definitions, open
+the repository as a Codex Desktop project, and use a local chat with **Ask for
+approval** in the permissions menu. Ask Codex to read a file with a unique marker
+with its built-in PowerShell tool. Check the same trace in both destinations. The
+session log should show `workspace-write` and the Windows sandbox log should
+show `Windows sandbox selection: mxc`.
+[OpenAI Windows sandbox guide](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+
 ## GitHub repository, commit, and pull request
 
 The shared hooks attach the GitHub `origin` URL, checked-out commit SHA and

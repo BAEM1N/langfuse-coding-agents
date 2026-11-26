@@ -87,7 +87,13 @@ node ts/src/cli.ts audit-langfuse claude --limit 10
 
 ### Windows 版 Codex Desktop 的 MXC 配置
 
-在支持 MXC 的 Windows 11 上打开 `$env:USERPROFILE\.codex\config.toml`。如果已有 `[windows]` 段，请更新其中的设置。 [OpenAI Windows 沙箱指南](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+在支持 MXC 的 Windows 11 上，为通用安装脚本添加 `--codex-mxc` 后，脚本会检查工作区沙箱，并在检查通过后保存 MXC 设置。
+
+```powershell
+./scripts/setup.ps1 --agents codex --codex-mxc
+```
+
+如需手动配置，请打开 `$env:USERPROFILE\.codex\config.toml`。如果已有 `[windows]` 段，请更新其中的设置。 [OpenAI Windows 沙箱指南](https://learn.chatgpt.com/docs/windows/windows-sandbox)
 
 ```toml
 [windows]

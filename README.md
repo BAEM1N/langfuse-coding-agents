@@ -140,7 +140,13 @@ Sign in with your Grafana account. For a local read-only session without sign-in
 
 ## Windows Codex Desktop with MXC
 
-On a compatible Windows 11 PC, set the following in `$env:USERPROFILE\.codex\config.toml`. Update the existing `[windows]` section if present. [OpenAI Windows sandbox guide](https://learn.chatgpt.com/docs/windows/windows-sandbox)
+On a compatible Windows 11 PC, run the shared installer with `--codex-mxc` to test the workspace sandbox and save the MXC setting after the test succeeds.
+
+```powershell
+./scripts/setup.ps1 --agents codex --codex-mxc
+```
+
+For manual setup, set the following in `$env:USERPROFILE\.codex\config.toml`. Update the existing `[windows]` section if present. [OpenAI Windows sandbox guide](https://learn.chatgpt.com/docs/windows/windows-sandbox)
 
 ```toml
 [windows]
