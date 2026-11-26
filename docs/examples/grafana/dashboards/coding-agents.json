@@ -4,9 +4,13 @@
   "tags": ["coding-agents", "opentelemetry", "tempo"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 3,
   "time": { "from": "now-1h", "to": "now" },
   "templating": { "list": [
+    { "name": "repository", "label": "Repository", "type": "textbox", "description": "Exact match, e.g. owner/repo. Leave blank for all.", "query": "", "current": { "text": "", "value": "" } },
+    { "name": "branch", "label": "Branch", "type": "textbox", "description": "Exact match, e.g. main. Leave blank for all.", "query": "", "current": { "text": "", "value": "" } },
+    { "name": "commit", "label": "Commit SHA", "type": "textbox", "description": "Exact match, e.g. Full commit SHA. Leave blank for all.", "query": "", "current": { "text": "", "value": "" } },
+    { "name": "pr", "label": "PR number", "type": "textbox", "description": "Exact match, e.g. 123. Leave blank for all.", "query": "", "current": { "text": "", "value": "" } },
     { "name": "query", "label": "TraceQL filter", "type": "textbox", "query": "{ resource.service.name =~ \"coding-agent-.*|goose\" }", "current": { "text": "{ resource.service.name =~ \"coding-agent-.*|goose\" }", "value": "{ resource.service.name =~ \"coding-agent-.*|goose\" }" } },
     { "name": "traceId", "label": "Trace ID", "type": "textbox", "query": "", "current": { "text": "", "value": "" } }
   ] },
@@ -17,8 +21,8 @@
       "type": "table",
       "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
       "datasource": { "type": "tempo", "uid": "coding-agent-tempo" },
-      "targets": [{ "refId": "A", "queryType": "traceqlSearch", "query": "${query:raw}", "limit": 25, "tableType": "traces" }],
-      "fieldConfig": { "defaults": {}, "overrides": [{ "matcher": { "id": "byName", "options": "traceID" }, "properties": [{ "id": "links", "value": [{ "title": "Inspect this trace", "url": "/d/coding-agent-traces/coding-agent-traces?var-traceId=${__value.raw}" }] }] }] }
+      "targets": [{ "refId": "A", "queryType": "traceql", "query": "{ (${repository:doublequote} = \"\" || .github.repository = ${repository:doublequote}) && (${branch:doublequote} = \"\" || .vcs.ref.head.name = ${branch:doublequote}) && (${commit:doublequote} = \"\" || .vcs.ref.head.revision = ${commit:doublequote}) && (${pr:doublequote} = \"\" || .vcs.change.id = ${pr:doublequote}) } && (${query:raw})", "limit": 25, "tableType": "traces" }],
+      "fieldConfig": { "defaults": {}, "overrides": [{ "matcher": { "id": "byRegexp", "options": "^(traceID|Trace ID)$" }, "properties": [{ "id": "links", "value": [{ "title": "Inspect this trace", "url": "/d/coding-agent-traces/coding-agent-traces?var-traceId=${__value.raw}&${repository:queryparam}&${branch:queryparam}&${commit:queryparam}&${pr:queryparam}&${query:queryparam}&from=${__from}&to=${__to}" }] }] }] }
     },
     {
       "id": 2,

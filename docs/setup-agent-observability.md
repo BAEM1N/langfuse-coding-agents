@@ -59,7 +59,16 @@ fields empty. The trace still exports when Git or GitHub is unavailable.
 
 Open the trace metadata in Langfuse and look for `github`. In Grafana, open the
 root agent span and look for `vcs.repository.url.full`, `vcs.ref.head.revision`,
-`vcs.change.id`, and `github.pull_request.url`. You can search in Tempo with
+`vcs.change.id`, and `github.pull_request.url`. The **Coding agent traces**
+dashboard has **Repository**, **Branch**, **Commit SHA**, and **PR number** inputs.
+Enter the exact value and press Enter. Fill any combination of inputs to narrow
+the list, or leave an input empty to include all values for that field. Use
+`owner/repo`, the recorded branch, the full SHA, and a PR number without `#`.
+Trace links keep the current filters and time range. The inputs match both
+span and resource attributes, so they also work for a native exporter such
+as Goose when its GitHub attributes are configured.
+
+You can also search in Tempo with
 `{ span.github.repository = "owner/repo" && span.vcs.change.id = "123" }`.
 [OpenTelemetry VCS attributes](https://opentelemetry.io/docs/specs/semconv/registry/attributes/vcs/)
 

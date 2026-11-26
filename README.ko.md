@@ -132,6 +132,8 @@ sh scripts/setup.sh --agents claude,codex --collector /path/to/otelcol --tempo h
 
 로컬 [Coding agent traces 대시보드](http://127.0.0.1:13000/d/coding-agent-traces/coding-agent-traces)에서 트레이스 ID를 선택하고 모델이나 도구 스팬을 펼칩니다. 공통 OTLP 전송기의 본문은 `coding_agent.input`과 `coding_agent.output`, 토큰은 `gen_ai.usage.*`에서 확인할 수 있습니다. 원격 장비나 컨테이너에서 에이전트를 실행하면 그 환경에서 접속할 수 있는 Collector URL을 사용하세요. 기존 Collector가 Langfuse와 Tempo 모두로 보내는 경우 [공용 Collector 설정](docs/setup-agent-observability.md#use-an-existing-collector)을 따르세요.
 
+대시보드 상단의 **Repository**, **Branch**, **Commit SHA**, **PR number**에 실제 값을 입력하고 Enter를 누르면 트레이스를 좁힐 수 있습니다. 입력란을 비우면 해당 조건이 해제됩니다. [GitHub 필터 사용법](docs/setup-agent-observability.md#github-repository-commit-and-pull-request)
+
 Grafana 계정으로 로그인하세요. 로컬에서 로그인 없이 읽기 전용으로 보려면 Grafana를 시작할 때 `start-grafana.mjs`에 `--anonymous-viewer`를 추가합니다.
 
 ## 실측 결과
