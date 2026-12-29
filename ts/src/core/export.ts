@@ -24,7 +24,7 @@ export type TraceStatus =
   | 'failed'
   /** Some spans accepted, the rest refused; the rest will be retried. */
   | 'partial'
-  /** Acceptance unknown as of this run. Not retried automatically. */
+  /** Acceptance unknown as of this run. Sent again only after a read shows it is absent. */
   | 'unconfirmed'
   /** Left alone: unconfirmed earlier, or refused MAX_ATTEMPTS times. Needs `delivery clear`. */
   | 'held'
@@ -40,6 +40,8 @@ export interface TraceOutcome {
   sent: number;
   message?: string;
   httpStatus?: number;
+  /** Acceptance is unknown but can be read back later, so the turn must be looked at again. */
+  recheck?: boolean;
 }
 
 export interface DestinationResult {
@@ -241,10 +243,11 @@ async function deliverOtlp(config: Config, destination: Destination, traceId: st
     writeRecord(dir, previous);
     return { traceId, status: 'skipped', sent: 0, message: previous.lastError };
   }
+  const recheck = destination.kind === 'langfuse-otlp' && config.reconcileAfterMs > 0;
   if (previous?.status === 'unconfirmed') {
     const age = Date.now() - Date.parse(previous.updatedAt);
     if (destination.kind !== 'langfuse-otlp' || !previous.pending?.length || !(age > config.reconcileAfterMs) || !config.reconcileAfterMs) {
-      return { traceId, status: 'held', sent: 0, message: previous.lastError };
+      return { traceId, status: 'held', sent: 0, message: previous.lastError, recheck: recheck && !!previous.pending?.length };
     }
     try {
       const client = new LangfuseClient({ baseUrl: config.baseUrl, publicKey: config.publicKey!, secretKey: config.secretKey!,
@@ -253,7 +256,7 @@ async function deliverOtlp(config: Config, destination: Destination, traceId: st
       const settled = reconcile(dir, previous, stored, otlpSpanId);
       logger.info(`${destination.label}: unconfirmed trace ${traceId} read back: ${settled?.found ?? 0} span(s) stored, ${settled?.released ?? 0} to send`);
     } catch {
-      return { traceId, status: 'held', sent: 0, message: previous.lastError };
+      return { traceId, status: 'held', sent: 0, message: previous.lastError, recheck };
     }
     previous = readRecord(dir, traceId, destination.id);
   }
@@ -296,7 +299,7 @@ async function deliverOtlp(config: Config, destination: Destination, traceId: st
     }
     if (outcome.outcome === 'unknown') {
       record.pending = [...new Set([...(record.pending ?? []), ...ids])];
-      failure = { traceId, status: 'unconfirmed', sent, message: outcome.message, httpStatus: outcome.status, destinationDown: true };
+      failure = { traceId, status: 'unconfirmed', sent, message: outcome.message, httpStatus: outcome.status, destinationDown: true, recheck };
     } else {
       failure = { traceId, status: sent ? 'partial' : 'failed', sent, message: outcome.message, httpStatus: outcome.status,
         destinationDown: !turnScoped(outcome.status) };
@@ -411,7 +414,9 @@ export async function exportEvents(config: Config, events: IngestionEvent[], log
       logger.debug(summarize(result));
     }
   }
-  const settled = [...groups.keys()].filter(traceId => destinations.length > 0 && destinations.every(result =>
-    SETTLED.has(result.traces.find(trace => trace.traceId === traceId)?.status ?? 'failed')));
+  const settled = [...groups.keys()].filter(traceId => destinations.length > 0 && destinations.every(result => {
+    const trace = result.traces.find(item => item.traceId === traceId);
+    return SETTLED.has(trace?.status ?? 'failed') && !trace?.recheck;
+  }));
   return { ok: errors.length === 0, sent: destinations.reduce((total, result) => total + result.sent, 0), errors, destinations, settled };
 }
