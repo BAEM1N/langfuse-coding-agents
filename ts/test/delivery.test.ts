@@ -732,3 +732,37 @@ test('a Claude Stop that runs ahead of the final response waits for it, so the t
   const records = listRecords(join(box.env.CLAUDE_CONFIG_DIR, 'state', 'delivery'));
   assert.deepEqual(records.map(record => record.lateChanges?.length ?? 0), [0], 'nothing changed after delivery');
 });
+
+test('an unconfirmed turn is sent again even after its session moved on and ended', async (t) => {
+  let failing = true;
+  const posts: Seen[] = [];
+  const lf = await receiver(t, (request) => {
+    if (request.path.startsWith('/api/public/v2/observations')) return { body: JSON.stringify({ data: [], meta: {} }) };
+    posts.push(request);
+    return failing ? { status: 500 } : {};
+  });
+  const box = sandbox(t, langfuse(lf.url, { LANGFUSE_HOOK_RECONCILE_MINUTES: '15', LANGFUSE_HOOK_STALE_TURN_MINUTES: '0.005' })); // 300 ms
+  const rows = fixture('claude-transcript.jsonl');
+  const ended = join(box.home, 'ended.jsonl');
+  writeFileSync(ended, rows.slice(0, 8).join('\n') + '\n');
+  assert.deepEqual(statuses(await stop('claude', ended, 'sess-1'), 'langfuse-otlp'), ['unconfirmed']);
+
+  // The next turn is delivered while the first is still too recent to read back. Then the session ends.
+  failing = false;
+  writeFileSync(ended, rows.join('\n') + '\n');
+  const second = statuses(await stop('claude', ended, 'sess-1'), 'langfuse-otlp')!;
+  assert.equal(second[0], 'held');
+  assert.ok(second.slice(1).includes('delivered'));
+  const before = posts.length;
+  process.env.LANGFUSE_HOOK_RECONCILE_MINUTES = '0.005'; // now it is old enough to read back
+
+  await new Promise(resolve => setTimeout(resolve, 500));
+  writeFileSync(box.transcript, rows.slice(0, 8).join('\n').replaceAll('sess-1', 'sess-2') + '\n');
+  await stop('claude', box.transcript, 'sess-2');
+  assert.equal(posts.length, before + 2, 'the other session and the missing turn');
+  assert.ok(listRecords(deliveryDir(loadConfig('claude'))).every(record => record.status === 'confirmed'));
+
+  await new Promise(resolve => setTimeout(resolve, 500));
+  await stop('claude', box.transcript, 'sess-2');
+  assert.equal(posts.length, before + 2, 'recovered once: nothing is sent again');
+});

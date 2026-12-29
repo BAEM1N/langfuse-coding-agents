@@ -164,9 +164,9 @@ function savePosition(statePath: string, transcript: string, turns: Turn[], sett
     context,
     updatedAt: new Date().toISOString(),
     sessionId,
-    // Also open while the last turn is still owed to a destination, so it is
+    // Also open while any turn is still owed to a destination, so it is
     // retried even if this session never runs another hook.
-    open: !last.complete || !settled.has(traceIdFor(opts.agentTag, last.sessionId, last.key)),
+    open: resume !== last || !last.complete || !settled.has(traceIdFor(opts.agentTag, last.sessionId, last.key)),
   };
   saveState(statePath, latest);
 }
